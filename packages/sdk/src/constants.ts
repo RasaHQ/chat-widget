@@ -10,6 +10,7 @@ export const RESPONSE_MESSAGE_TYPES = {
 
 export const SESSION_STORAGE_KEYS = {
   CHAT_HISTORY: "rasa-chat-history",
+  SESSION_ID: "rasa-session-id",
 };
 
 export const SENDER = {

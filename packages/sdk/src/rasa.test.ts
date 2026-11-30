@@ -449,4 +449,84 @@ describe('Rasa Client', () => {
       ]);
     });
   });
+
+  describe('Session across page loads', () => {
+    const previousSessionId = 'session-of-previous-page';
+
+    // Every call is a new page load in the same browser tab: sessionStorage is kept
+    const loadPage = (options: { initialPayload?: string; senderId?: string } = {}) => {
+      Object.keys(eventHandlers).forEach(event => delete eventHandlers[event]);
+      return new Rasa({ url: 'localhost:3000', ...options });
+    };
+
+    const storePreviousSession = () => {
+      sessionStorage.setItem(SESSION_STORAGE_KEYS.SESSION_ID, previousSessionId);
+      sessionStorage.setItem(
+        SESSION_STORAGE_KEYS.CHAT_HISTORY,
+        JSON.stringify({
+          [previousSessionId]: { sessionStart: new Date(), messages: [{ sender: 'user', text: 'Hi', timestamp: new Date() }] },
+        }),
+      );
+    };
+
+    beforeEach(() => {
+      sessionStorage.clear();
+      mockSocketEmit.mockClear();
+    });
+
+    it('stores the generated session id for the browser tab', () => {
+      const pageClient = loadPage();
+
+      triggerSocketEvent('connect');
+
+      expect(sessionStorage.getItem(SESSION_STORAGE_KEYS.SESSION_ID)).toBe(pageClient.sessionId);
+    });
+
+    it('continues the session of an earlier page load without a new greeting', () => {
+      storePreviousSession();
+      const pageClient = loadPage({ initialPayload: '/session_start' });
+      const onMessage = jest.fn();
+      const onLoadHistory = jest.fn();
+      pageClient.on('message', onMessage);
+      pageClient.on('loadHistory', onLoadHistory);
+
+      triggerSocketEvent('connect');
+      triggerSocketEvent('session_confirm');
+
+      expect(pageClient.sessionId).toBe(previousSessionId);
+      expect(mockSocketEmit).toHaveBeenCalledWith('session_request', { session_id: previousSessionId });
+      expect(onLoadHistory).toHaveBeenCalledWith([
+        { type: 'sessionDivider', startDate: new Date() },
+        { type: 'text', sender: 'user', text: 'Hi', timestamp: new Date().toISOString() },
+      ]);
+      // No session divider and no initial payload, the conversation goes on
+      expect(onMessage).not.toHaveBeenCalled();
+      expect(mockSocketEmit).not.toHaveBeenCalledWith('user_uttered', expect.anything());
+    });
+
+    it('keeps the session when the chat reconnects after a disconnect', () => {
+      storePreviousSession();
+      loadPage();
+
+      triggerSocketEvent('connect');
+      triggerSocketEvent('disconnect');
+      triggerSocketEvent('connect');
+
+      expect(mockSocketEmit.mock.calls.filter(([event]) => event === 'session_request')).toEqual([
+        ['session_request', { session_id: previousSessionId }],
+        ['session_request', { session_id: previousSessionId }],
+      ]);
+    });
+
+    it('uses senderId instead of the stored session id', () => {
+      storePreviousSession();
+      const pageClient = loadPage({ senderId: 'user-1' });
+
+      triggerSocketEvent('connect');
+
+      expect(pageClient.sessionId).toBe('user-1');
+      expect(mockSocketEmit).toHaveBeenCalledWith('session_request', { session_id: 'user-1' });
+      expect(sessionStorage.getItem(SESSION_STORAGE_KEYS.SESSION_ID)).toBe(previousSessionId);
+    });
+  });
 });

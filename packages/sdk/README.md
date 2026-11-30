@@ -38,7 +38,7 @@ const rasa = new Rasa({ url: 'http://example.com' });
 - `protocol`: The protocol to use (‘ws’ for WebSocket or ‘http’ for HTTP). Default is ‘ws’.
 - `initialPayload`: Initial message to send after connection.
 - `authenticationToken`: Token for authenticating the connection.
-- `senderId`: Optional sender ID for the session.
+- `senderId`: Optional sender ID for the session. Without it, a session ID is generated and kept in `sessionStorage`, so the conversation continues across page loads in the same browser tab.
 
 ### Methods
 

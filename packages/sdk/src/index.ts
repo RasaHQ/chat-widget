@@ -74,6 +74,15 @@ export class Rasa extends EventEmitter {
     this._sessionId = value;
   }
 
+  // Without a senderId, the generated session id is kept for the browser tab,
+  // so the conversation continues after a page load or a reconnect
+  private resolveSessionId(): string {
+    if (this.senderId) return this.senderId;
+    const sessionId = this.storageService.getSessionId() || uuidv4();
+    this.storageService.setSessionId(sessionId);
+    return sessionId;
+  }
+
   private loadChatHistory(): void {
     const chatHistory = this.storageService.getChatHistory() || [];
     this.trigger('loadHistory', parseChatHistory(chatHistory));
@@ -114,7 +123,7 @@ export class Rasa extends EventEmitter {
       return;
     }
 
-    this.sessionId = this.senderId ? this.senderId : uuidv4();
+    this.sessionId = this.resolveSessionId();
     this.connection.sessionRequest(this.sessionId);
 
     if (this.isInitialConnection) {

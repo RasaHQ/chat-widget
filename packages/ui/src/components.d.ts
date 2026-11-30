@@ -122,7 +122,7 @@ export namespace Components {
          */
         "restEnabled": boolean;
         /**
-          * ID of a user engaged with the Chat Widget
+          * ID of a user engaged with the Chat Widget. Without it, a session ID is generated and kept for the browser tab, so the conversation continues across page loads.
          */
         "senderId": string;
         /**
@@ -1114,7 +1114,7 @@ declare namespace LocalJSX {
          */
         "restEnabled"?: boolean;
         /**
-          * ID of a user engaged with the Chat Widget
+          * ID of a user engaged with the Chat Widget. Without it, a session ID is generated and kept for the browser tab, so the conversation continues across page loads.
          */
         "senderId"?: string;
         /**
