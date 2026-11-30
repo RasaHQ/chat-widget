@@ -10,6 +10,31 @@ describe('StorageService', () => {
     sessionStorage.clear();
   });
 
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('stores the session id', () => {
+    expect(storageService.getSessionId()).toBeNull();
+
+    storageService.setSessionId('session1');
+
+    expect(storageService.getSessionId()).toBe('session1');
+    expect(sessionStorage.getItem(SESSION_STORAGE_KEYS.SESSION_ID)).toBe('session1');
+  });
+
+  it('does not throw when sessionStorage is unavailable for the session id', () => {
+    jest.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('Access denied');
+    });
+    jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('Access denied');
+    });
+
+    expect(() => storageService.setSessionId('session1')).not.toThrow();
+    expect(storageService.getSessionId()).toBeNull();
+  });
+
   it('new session correctly set', () => {
     const sessionId = 'session1';
     const sessionStart = new Date();

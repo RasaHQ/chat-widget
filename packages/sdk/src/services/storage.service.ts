@@ -83,5 +83,21 @@ export class StorageService {
   public overrideChatHistory(chatHistory: string) {
     sessionStorage.setItem(SESSION_STORAGE_KEYS.CHAT_HISTORY, chatHistory);
   }
+
+  public getSessionId(): string | null {
+    try {
+      return sessionStorage.getItem(SESSION_STORAGE_KEYS.SESSION_ID);
+    } catch {
+      return null;
+    }
+  }
+
+  public setSessionId(sessionId: string): void {
+    try {
+      sessionStorage.setItem(SESSION_STORAGE_KEYS.SESSION_ID, sessionId);
+    } catch {
+      // Without sessionStorage the session only lasts until the next page load
+    }
+  }
   //#endregion
 }
