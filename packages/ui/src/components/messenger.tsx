@@ -6,12 +6,13 @@ type MessengerProps = {
   isOpen: boolean;
   isFullScreen: boolean;
   toggleFullScreenMode: () => void;
+  closeMessenger: () => void;
   hasFeedback?: boolean;
   isFeedbackDismissing?: boolean;
 };
 
 export const Messenger: FunctionalComponent<MessengerProps> = (
-  { isOpen, isFullScreen, toggleFullScreenMode, hasFeedback, isFeedbackDismissing },
+  { isOpen, isFullScreen, toggleFullScreenMode, closeMessenger, hasFeedback, isFeedbackDismissing },
   children
 ) => {
   const Icon = isFullScreen ? 'rasa-icon-arrows-contract' : 'rasa-icon-arrows-expand';
@@ -32,7 +33,12 @@ export const Messenger: FunctionalComponent<MessengerProps> = (
         <div>
           <rasa-text value={configStore().widgetTitle} disableParsing></rasa-text>
         </div>
-        {configStore().toggleFullScreen && <Icon onClick={toggleFullScreenMode} class="messenger__header__icon" size={20}></Icon>}
+        <div class="messenger__header__actions">
+          {configStore().toggleFullScreen && <Icon onClick={toggleFullScreenMode} class="messenger__header__icon" size={20}></Icon>}
+          <button type="button" class="messenger__header__close" aria-label="Close Chat" onClick={closeMessenger}>
+            <rasa-icon-close-chat size={16} decorative />
+          </button>
+        </div>
       </div>
       <div class="messenger__content-wrapper">
         <div class="messenger__content">{children}</div>

@@ -5,6 +5,12 @@
   z-index: 99999999;
   --chat-message-max-width: 289px;
   --video-height: 170px;
+  // Height (px) of the host page's sticky/fixed header. Measured at runtime by
+  // the widget so the messenger never covers the site's main menu.
+  --messenger-top-offset: 0px;
+  // Space under the messenger taken by the launcher: widget `bottom` (20px) +
+  // launcher (66px) + the messenger's own `bottom` margin above it (24px).
+  --messenger-bottom-clearance: 110px;
 
   &__container {
     position: relative;
@@ -37,9 +43,13 @@
   flex-direction: column;
   bottom: 90px;
   right: 0;
-  width: 375px;
-  height: 85vh;
-  max-height: 700px;
+  width: 360px;
+  max-width: calc(100vw - 40px);
+  // Never taller than 600px, and never tall enough to reach the host header:
+  // the height is whatever fits between the header and the launcher.
+  // (`vh` first as a fallback for browsers without `dvh`.)
+  height: max(240px, min(600px, calc(100vh - var(--messenger-bottom-clearance) - var(--messenger-top-offset))));
+  height: max(240px, min(600px, calc(100dvh - var(--messenger-bottom-clearance) - var(--messenger-top-offset))));
   background: var(--messenger-background-color);
   border-radius: 8px;
   box-shadow: 0px 0px 8px 0px rgba(0, 0, 0, 0.05);
@@ -56,11 +66,13 @@
 
   &--fullscreen {
     position: fixed;
-    top: 0;
+    // Start below the host page's header so its main menu stays visible.
+    top: var(--messenger-top-offset);
+    bottom: 100px;
     left: 0;
     width: 100%;
-    max-height: 100%;
-    height: calc(100% - 100px);
+    max-width: none;
+    height: auto;
     border-radius: 0;
   }
 
@@ -77,7 +89,25 @@
       line-height: 124%;
       letter-spacing: 0.6px;
 
+    &__actions {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
     &__icon {
+      cursor: pointer;
+    }
+
+    &__close {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      margin: 0;
+      border: 0;
+      background: none;
+      color: inherit;
       cursor: pointer;
     }
   }

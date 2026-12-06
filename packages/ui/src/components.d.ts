@@ -110,6 +110,10 @@ export namespace Components {
          */
         "inputMessagePlaceholder": string;
         /**
+          * By default the open widget closes when the user clicks anywhere outside of it. Set to True to keep it open until it is closed with the X button or the launcher.
+         */
+        "keepOpenOnOutsideClick": boolean;
+        /**
           * Delay between receiving and printing the first message of a bot reply. The rest follow right away.
          */
         "messageDelay": number;
@@ -1065,6 +1069,10 @@ declare namespace LocalJSX {
           * Message placeholder for input
          */
         "inputMessagePlaceholder"?: string;
+        /**
+          * By default the open widget closes when the user clicks anywhere outside of it. Set to True to keep it open until it is closed with the X button or the launcher.
+         */
+        "keepOpenOnOutsideClick"?: boolean;
         /**
           * Delay between receiving and printing the first message of a bot reply. The rest follow right away.
          */

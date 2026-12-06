@@ -24,6 +24,7 @@ import { markWidgetOpened, wasWidgetOpenedThisSession } from '../utils/auto-open
 import { isValidURL } from '../utils/validate-url';
 import { broadcastChatHistoryEvent, receiveChatHistoryEvent } from '../utils/eventChannel';
 import { isMobile } from '../utils/isMobile';
+import { getHostTopObstruction } from '../utils/host-top-obstruction';
 import { debounce } from '../utils/debounce';
 import {
   detectCsatButtons,
@@ -75,6 +76,8 @@ export class RasaChatbotWidget {
   @Element() el: HTMLRasaChatbotWidgetElement;
   @State() isOpen: boolean = false;
   @State() isFullScreen: boolean = isMobile();
+  /** Space (px) at the top of the viewport taken by the host page's header; the messenger stays below it. */
+  @State() topOffset: number = 0;
   @State() messageHistory: Message[] = [];
   @State() messages: Message[] = [];
   @State() typingIndicator: boolean = false;
@@ -220,6 +223,12 @@ export class RasaChatbotWidget {
    * Indicates whether the chat messenger can be toggled to full screen mode.
    * */
   @Prop() toggleFullScreen: boolean = false;
+
+  /**
+   * By default the open widget closes when the user clicks anywhere outside of it.
+   * Set to True to keep it open until it is closed with the X button or the launcher.
+   * */
+  @Prop() keepOpenOnOutsideClick: boolean = false;
 
   /**
    * Message placeholder for input
@@ -622,7 +631,10 @@ export class RasaChatbotWidget {
   private toggleOpenState = (): void => {
     const nextValue = !this.isOpen;
     this.isOpen = nextValue;
-    if (nextValue) markWidgetOpened();
+    if (nextValue) {
+      markWidgetOpened();
+      this.updateTopOffset();
+    }
     this.client.reconnection(nextValue);
     clearTimeout(this.disconnectTimeout);
     this.disconnectTimeout = null;
@@ -630,10 +642,56 @@ export class RasaChatbotWidget {
     this.emitChatWidgetOpenCloseEvents();
   };
 
+  /** Closes the open widget when the user presses anywhere outside of it. */
+  private handleOutsidePointerDown = (event: PointerEvent): void => {
+    if (this.keepOpenOnOutsideClick || !this.isOpen) return;
+    // `composedPath` sees through the shadow DOM, so clicks on the messenger and the launcher count as inside.
+    if (event.composedPath().includes(this.el)) return;
+    // Grabbing the page's scrollbar is not a click on the page.
+    const root = document.documentElement;
+    if (event.target === root && (event.clientX >= root.clientWidth || event.clientY >= root.clientHeight)) return;
+    this.toggleOpenState();
+  };
+
+  private topOffsetFrame: number | null = null;
+
+  private updateTopOffset = (): void => {
+    const next = getHostTopObstruction(this.el);
+    if (next !== this.topOffset) this.topOffset = next;
+  };
+
+  private scheduleTopOffsetUpdate = (): void => {
+    if (!this.isOpen || this.topOffsetFrame !== null) return;
+    this.topOffsetFrame = window.requestAnimationFrame(() => {
+      this.topOffsetFrame = null;
+      this.updateTopOffset();
+    });
+  };
+
   connectedCallback() {
+    document.addEventListener('pointerdown', this.handleOutsidePointerDown, true);
+    window.addEventListener('resize', this.scheduleTopOffsetUpdate);
+    // Host headers often render after the widget (auto-open), so re-measure once the page is done loading.
+    window.addEventListener('load', this.scheduleTopOffsetUpdate);
+    window.addEventListener('scroll', this.scheduleTopOffsetUpdate, { passive: true });
     messageQueueService.getState().onChange('messageToRender', message => {
       this.messages = [...this.messages, message];
     });
+  }
+
+  componentDidLoad() {
+    this.scheduleTopOffsetUpdate();
+  }
+
+  disconnectedCallback() {
+    document.removeEventListener('pointerdown', this.handleOutsidePointerDown, true);
+    window.removeEventListener('resize', this.scheduleTopOffsetUpdate);
+    window.removeEventListener('load', this.scheduleTopOffsetUpdate);
+    window.removeEventListener('scroll', this.scheduleTopOffsetUpdate);
+    if (this.topOffsetFrame !== null) {
+      window.cancelAnimationFrame(this.topOffsetFrame);
+      this.topOffsetFrame = null;
+    }
   }
 
   @Listen('sendMessageHandler')
@@ -846,11 +904,12 @@ export class RasaChatbotWidget {
     return (
       <global-error-handler>
         <slot />
-        <div class={widgetClassList}>
+        <div class={widgetClassList} style={{ '--messenger-top-offset': `${this.topOffset}px` }}>
           <div class="rasa-chatbot-widget__container">
             <Messenger
               isOpen={this.isOpen}
               toggleFullScreenMode={this.toggleFullscreenMode}
+              closeMessenger={this.toggleOpenState}
               isFullScreen={this.isFullScreen}
               hasFeedback={this.showFeedback && this.isOpen && !this.isFeedbackDismissing}
               isFeedbackDismissing={this.isFeedbackDismissing}
