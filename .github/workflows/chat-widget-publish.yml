@@ -17,6 +17,11 @@ on:
 jobs:
   Publish:
     runs-on: ubuntu-22.04
+    permissions:
+      contents: read
+      # Required for npm trusted publishing (OIDC). Lerna >= 9 exchanges the
+      # GitHub OIDC token for a short-lived npm publish token.
+      id-token: write
 
     steps:
       - name: Checkout repository
@@ -38,10 +43,6 @@ jobs:
 
       - name: Lerna - Build
         run: npm run build
-
-      - name: Authenticate with private NPM package
-        if: ${{ github.event_name == 'workflow_dispatch' }}
-        run: echo "//registry.npmjs.org/:_authToken=${{ secrets.NPM_TOKEN }}" > ~/.npmrc
 
       - name: NPM Publish ChatWidget
         if: ${{ github.event_name == 'workflow_dispatch' }}
