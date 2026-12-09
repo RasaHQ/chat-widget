@@ -1,6 +1,6 @@
 {
   "name": "@rasahq/chat-widget-react",
-  "version": "0.1.25",
+  "version": "0.1.26",
   "publishConfig": {
     "access": "public"
   },
@@ -27,7 +27,7 @@
     "test": "jest"
   },
   "dependencies": {
-    "@rasahq/chat-widget-ui": "^0.1.25",
+    "@rasahq/chat-widget-ui": "^0.1.26",
     "@stencil/react-output-target": "^0.7.1"
   },
   "devDependencies": {
