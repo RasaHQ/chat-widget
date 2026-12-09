@@ -20,7 +20,8 @@ class ChatbotWidget {
   }
 
   get widgetCloseButton() {
-    return cy.get('rasa-icon-close-chat');
+    // Scoped to the launcher: the messenger header also renders a close icon.
+    return cy.get('div.rasa-chatbot-widget__launcher rasa-icon-close-chat');
   }
 
   get widgetLauncherImage() {
